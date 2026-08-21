@@ -24,7 +24,7 @@ Sample:
 ```
 PORT  KIND    WHAT                    DETAIL
 3306  docker  mysqldb -> :3306        mysql:8.0 [public] Up 2 hours
-8080  local   infomina-workplace-web  pid 32207  up 01-20:17  via bash  /Users/.../infomina-workplace-web/_dev
+8080  local   acme-storefront         pid 32207  up 01-20:17  via bash  ~/code/acme-storefront
 ```
 
 ## Menu bar
