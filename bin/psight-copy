@@ -1,0 +1,6 @@
+#!/bin/bash
+# Copy a single argument to the clipboard.
+#
+# Exists so SwiftBar can pass arbitrary text as one paramN instead of embedding
+# it in a shell one-liner, where quoting inside a quoted param value breaks.
+printf '%s' "$1" | /usr/bin/pbcopy

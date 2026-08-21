@@ -1,0 +1,40 @@
+#!/bin/bash
+# Ask before doing something destructive, then do it.
+#
+# Usage: psight-confirm <prompt> <detail> <button> <command> [args...]
+#
+# SwiftBar passes each argument separately via param0..paramN, so nothing here
+# goes through a shell parser and no quoting games are needed.
+
+set -u
+
+prompt="$1"
+detail="$2"
+button="$3"
+shift 3
+
+message="$prompt"
+[ -n "$detail" ] && message="$prompt
+
+$detail"
+
+# Run the dialog as osascript itself rather than through System Events: it
+# returns a plain "button returned:..." string for every button, where a
+# `tell application` block raises error -128 on Cancel instead.
+#
+# Deliberately NO `activate`: measured at ~80s wall clock versus ~1.4s without,
+# because it blocks negotiating frontmost-app status. The dialog comes to the
+# front on its own.
+answer=$(/usr/bin/osascript <<EOF 2>/dev/null
+display dialog "$(printf '%s' "$message" | sed 's/\\/\\\\/g; s/"/\\"/g')" ¬
+    with title "portsight" ¬
+    buttons {"Cancel", "$button"} ¬
+    default button "Cancel" ¬
+    with icon caution
+EOF
+)
+
+case "$answer" in
+    *"button returned:$button"*) exec "$@" ;;
+    *) exit 0 ;;
+esac
