@@ -31,7 +31,7 @@ PORT  KIND    WHAT                    DETAIL
 
 Rendered by [SwiftBar](https://github.com/swiftbar/SwiftBar) (`brew install --cask swiftbar`).
 
-`plugins/portsight.10s.sh` is the plugin; the `10s` in the filename is the refresh
+`plugins/portsight.60s.sh` is the plugin; the `60s` in the filename is the refresh
 interval. Point SwiftBar's plugin folder at `plugins/`:
 
 ```bash
@@ -158,6 +158,17 @@ file, so SwiftBar's plugin environment can reconfigure it without editing disk.
   public port looks new; that scan is recorded as already-announced.
 - `badge` is documented for menu *items*, so the port count stays plain text
   beside the `cable.coaxial` SF Symbol rather than depending on it in the title.
+- **Avoid renaming the plugin file in place.** Observed once on SwiftBar 2.1.1: after
+  renaming `portsight.10s.sh` to `portsight.60s.sh`, most rows in the menu kept
+  refreshing their content correctly but stopped opening their submenus — the items
+  rendered as disabled. The plugin output was byte-identical before and after, and a
+  probe plugin covering every row shape (hyphens, colons, em dashes, tooltips,
+  `alternate=true`, many children) reproduced nothing, so the cause is menu state on
+  SwiftBar's side rather than anything in the emitted text. Dropping a new file into
+  the plugin folder cleared it; deleting one did not cause it. Not reproduced
+  deliberately, so treat this as an observation rather than a confirmed bug. If the
+  menu goes inert, `swiftbar://toggleplugin?name=portsight` twice, or relaunch
+  SwiftBar.
 - **The confirmation dialog must not call `activate`.** Measured on macOS 26:
   `osascript` running `display dialog` takes ~0.13s on its own, but ~80s wall clock
   when preceded by `activate`, which blocks negotiating frontmost-app status. The
