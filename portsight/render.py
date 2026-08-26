@@ -165,12 +165,28 @@ def as_swiftbar(report: list[dict], settings: dict | None = None) -> str:
 def _swiftbar_entry(entry: dict) -> list[str]:
     port = entry["port"]
     if entry["conflicts"]:
-        marker, colour = "⚠", " color=#e05252"
+        marker, colour = "  \u26a0", " color=#e05252"
     elif entry["is_public"]:
-        marker, colour = "!", ""
+        marker, colour = "  !", ""
     else:
-        marker, colour = " ", ""
-    lines = [f"{marker} {port}  {label(entry)} | font=Menlo{colour}"]
+        marker, colour = "", ""
+    # The port number must come first. SwiftBar's menu diffing fingerprints an
+    # item by its first word (MenuItemNode.extractTitleKey), so a leading marker
+    # would make every flagged row share one identity, distinguished only by
+    # occurrence index. Removing one row then shifts every later row's index and
+    # the diff patches the wrong NSMenuItems, leaving a contiguous block of
+    # items disabled until the menu is rebuilt from scratch.
+    # Every port row carries a real action, deliberately. SwiftBar only attaches
+    # an NSMenuItem action when a line has an action or a `color=` param
+    # (MenubarItem.configureAction); actionless rows fall back to AppKit's
+    # submenu routing, which its incremental menu patcher does not always
+    # restore — leaving rows rendered as disabled until a full rebuild. Giving
+    # the row an action sidesteps that path, and makes clicking the row itself
+    # do the obvious thing.
+    lines = [
+        f"{port}  {label(entry)}{marker} | font=Menlo{colour} "
+        f"{_copies(f'localhost:{port}')}"
+    ]
 
     for conflict in entry["conflicts"]:
         lines.append(

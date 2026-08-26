@@ -42,7 +42,8 @@ open -a SwiftBar
 The plugin refreshes every 60 seconds and also on click (`refreshOnOpen`), so the
 menu is always current without polling hard in the background.
 
-Each port is a submenu with its details plus actions: open in browser, copy
+Clicking a port row copies `localhost:PORT`. Each row is also a submenu with its
+details plus actions: open in browser, copy
 `localhost:PORT`, copy the full command, kill for local processes, tail logs /
 shell in / restart / stop for containers.
 
@@ -158,17 +159,22 @@ file, so SwiftBar's plugin environment can reconfigure it without editing disk.
   public port looks new; that scan is recorded as already-announced.
 - `badge` is documented for menu *items*, so the port count stays plain text
   beside the `cable.coaxial` SF Symbol rather than depending on it in the title.
-- **Avoid renaming the plugin file in place.** Observed once on SwiftBar 2.1.1: after
-  renaming `portsight.10s.sh` to `portsight.60s.sh`, most rows in the menu kept
-  refreshing their content correctly but stopped opening their submenus — the items
-  rendered as disabled. The plugin output was byte-identical before and after, and a
-  probe plugin covering every row shape (hyphens, colons, em dashes, tooltips,
-  `alternate=true`, many children) reproduced nothing, so the cause is menu state on
-  SwiftBar's side rather than anything in the emitted text. Dropping a new file into
-  the plugin folder cleared it; deleting one did not cause it. Not reproduced
-  deliberately, so treat this as an observation rather than a confirmed bug. If the
-  menu goes inert, `swiftbar://toggleplugin?name=portsight` twice, or relaunch
-  SwiftBar.
+- **Every port row must start with its port number.** SwiftBar patches menus in
+  place via `CollectionDifference` and identifies an item by a shape fingerprint
+  whose `titleKey` is the title's *first word* (`MenuItemNode.extractTitleKey`).
+  Rows once began with an exposure marker (`! 8080  name`), so every flagged row
+  shared one identity and was told apart only by occurrence index. Removing a
+  flagged row then shifted every later one, the diff mis-associated them, and a
+  contiguous block of rows rendered as disabled until the menu was rebuilt from
+  scratch. Leading with the port keeps every fingerprint unique; the marker is a
+  suffix.
+- **Every port row carries an action.** SwiftBar only attaches an NSMenuItem
+  action when a line has an action or a `color=` param
+  (`MenubarItem.configureAction`). Actionless rows rely on AppKit's
+  actionless-submenu routing, which the incremental patcher does not reliably
+  restore, so they render as disabled. Each row therefore copies
+  `localhost:PORT` on click — which is also the sensible thing for the row you
+  actually aim at.
 - **The confirmation dialog must not call `activate`.** Measured on macOS 26:
   `osascript` running `display dialog` takes ~0.13s on its own, but ~80s wall clock
   when preceded by `activate`, which blocks negotiating frontmost-app status. The
